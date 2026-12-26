@@ -4,6 +4,7 @@ import SwiftUI
 struct VoloDockSplashView: View {
     let startDate: Date
     var autoFinishDuration: TimeInterval? = 2.45
+    var fixedElapsed: TimeInterval? = nil
     var onSkipOrFinish: (() -> Void)? = nil
 
     @State private var didFireFinish = false
@@ -14,51 +15,58 @@ struct VoloDockSplashView: View {
     private let obsidianBg = Color(red: 11 / 255, green: 13 / 255, blue: 18 / 255)    // #0b0d12
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in
-            let elapsed = max(0, context.date.timeIntervalSince(startDate))
-            let _ = checkFinish(elapsed: elapsed)
+        if let fixed = fixedElapsed {
+            splashStage(elapsed: fixed)
+        } else {
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in
+                let elapsed = max(0, context.date.timeIntervalSince(startDate))
+                let _ = checkFinish(elapsed: elapsed)
+                splashStage(elapsed: elapsed)
+            }
+        }
+    }
 
-            ZStack {
-                // Matte obsidian stage with subtle radial vignette
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(obsidianBg)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        Color(red: 28 / 255, green: 34 / 255, blue: 48 / 255).opacity(0.42),
-                                        obsidianBg.opacity(0.0)
-                                    ],
-                                    center: .init(x: 0.5, y: 0.46),
-                                    startRadius: 10,
-                                    endRadius: 220
-                                )
+    private func splashStage(elapsed: TimeInterval) -> some View {
+        ZStack {
+            // Matte obsidian stage with subtle radial vignette
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(obsidianBg)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 28 / 255, green: 34 / 255, blue: 48 / 255).opacity(0.42),
+                                    obsidianBg.opacity(0.0)
+                                ],
+                                center: .init(x: 0.5, y: 0.46),
+                                startRadius: 10,
+                                endRadius: 220
                             )
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                    )
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                )
 
-                // Ambient radial glow behind the icon
-                ambientGlow(elapsed: elapsed)
+            // Ambient radial glow behind the icon
+            ambientGlow(elapsed: elapsed)
 
-                VStack(spacing: 0) {
-                    // Authentic macOS 196×196 Squircle Icon
-                    iconSquircle(elapsed: elapsed)
-                        .frame(width: 196, height: 196)
+            VStack(spacing: 0) {
+                // Authentic macOS 196×196 Squircle Icon
+                iconSquircle(elapsed: elapsed)
+                    .frame(width: 196, height: 196)
 
-                    // Wordmark Reveal (1.25s – 1.85s)
-                    wordmarkView(elapsed: elapsed)
-                        .padding(.top, 26)
-                }
+                // Wordmark Reveal (1.25s – 1.85s)
+                wordmarkView(elapsed: elapsed)
+                    .padding(.top, 26)
             }
-            .frame(width: 340, height: 360)
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .onTapGesture {
-                triggerFinish()
-            }
+        }
+        .frame(width: 340, height: 360)
+        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .onTapGesture {
+            triggerFinish()
         }
     }
 

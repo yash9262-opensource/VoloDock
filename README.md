@@ -1,6 +1,50 @@
-# VoloDock
+<div align="center">
+  <img src="assets/logo.png" width="128" height="128" alt="VoloDock App Icon" />
+  <h1>VoloDock</h1>
+  <p><strong>Zero-driver macOS menu bar per-app volume mixer &amp; Multi-Bluetooth Sync Listening</strong></p>
 
-Zero-driver macOS menu bar per-app volume mixer & Multi-Bluetooth Sync Listening app built natively in Swift and SwiftUI.
+  <p>
+    <img src="https://img.shields.io/badge/macOS-14.2%2B-0a84ff?style=flat-square&logo=apple&logoColor=white" alt="macOS 14.2+" />
+    <img src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift" />
+    <img src="https://img.shields.io/badge/Apple_Silicon-arm64-111827?style=flat-square" alt="Apple Silicon" />
+    <img src="https://img.shields.io/badge/License-MIT-30d158?style=flat-square" alt="MIT License" />
+  </p>
+
+  <p>
+    <a href="https://github.com/yash9262-opensource/VoloDock/releases/latest"><strong>Download Latest Release</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#screenshots">Screenshots</a>
+    &nbsp;·&nbsp;
+    <a href="#build-from-source">Build from Source</a>
+  </p>
+</div>
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshot-splash.png" alt="VoloDock Opening Animation" />
+      <br /><sub><b>Opening Animation</b> — Choreographed SwiftUI launch splash</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshot-mixer-dark.png" alt="VoloDock Per-App Mixer Dark Mode" />
+      <br /><sub><b>Per-App Mixer (Dark)</b> — 0–200% boost, mute, solo &amp; routing</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/screenshot-sync-dark.png" alt="VoloDock Multi-Bluetooth Sync Listening" />
+      <br /><sub><b>Multi-Bluetooth Sync</b> — Shared output with trim &amp; offset</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/screenshot-mixer-light.png" alt="VoloDock Per-App Mixer Light Mode" />
+      <br /><sub><b>Light Mode</b> — Auto-ducking badge &amp; native glass UI</sub>
+    </td>
+  </tr>
+</table>
 
 ## Features
 

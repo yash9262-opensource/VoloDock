@@ -23,16 +23,20 @@ final class MixerViewModel: ObservableObject {
 
     var onMenuBarStateChanged: (() -> Void)?
 
-    let deviceManager = CoreAudioDeviceManager()
-    let tapEngine = CoreAudioTapEngine()
+    let deviceManager: CoreAudioDeviceManager?
+    let tapEngine: CoreAudioTapEngine?
     private let soundCheckPlayer = SoundCheckPlayer()
+    private let isPreviewMode: Bool
 
     private var pollTimer: Timer?
     private var meterTimer: Timer?
     private var lastCommVoiceDate: Date = .distantPast
     private var simPhase: Double = 0
 
-    var activeTapCount: Int { tapEngine.activeTapCount }
+    var activeTapCount: Int {
+        if isPreviewMode { return apps.filter { abs($0.volume - 1.0) > 0.01 || $0.isMuted || $0.outputDeviceUID != nil }.count }
+        return tapEngine?.activeTapCount ?? 0
+    }
 
     var isAnyAudioActive: Bool {
         isSoundCheckPlaying || apps.contains(where: { $0.isPlaying && !$0.isMuted })
@@ -56,30 +60,44 @@ final class MixerViewModel: ObservableObject {
     }
 
     init() {
+        self.isPreviewMode = false
+        self.deviceManager = CoreAudioDeviceManager()
+        self.tapEngine = CoreAudioTapEngine()
         setupCallbacks()
         refreshAll()
         startPolling()
     }
 
+    init(previewMode: Bool) {
+        self.isPreviewMode = previewMode
+        self.deviceManager = previewMode ? nil : CoreAudioDeviceManager()
+        self.tapEngine = previewMode ? nil : CoreAudioTapEngine()
+        if !previewMode {
+            setupCallbacks()
+            refreshAll()
+            startPolling()
+        }
+    }
+
     private func setupCallbacks() {
-        deviceManager.onDevicesChanged = { [weak self] in
+        deviceManager?.onDevicesChanged = { [weak self] in
             Task { @MainActor in
                 self?.syncFromDeviceManager()
             }
         }
-        deviceManager.onDefaultDeviceChanged = { [weak self] in
+        deviceManager?.onDefaultDeviceChanged = { [weak self] in
             Task { @MainActor in
                 self?.syncFromDeviceManager()
             }
         }
-        deviceManager.onMasterVolumeChanged = { [weak self] vol, muted in
+        deviceManager?.onMasterVolumeChanged = { [weak self] vol, muted in
             Task { @MainActor in
                 guard let self else { return }
                 self.masterVolume = vol
                 self.masterMuted = muted
             }
         }
-        tapEngine.onProcessesChanged = { [weak self] in
+        tapEngine?.onProcessesChanged = { [weak self] in
             Task { @MainActor in
                 self?.refreshApps()
             }
@@ -89,11 +107,13 @@ final class MixerViewModel: ObservableObject {
     // MARK: - Refresh & Polling
 
     func refreshAll() {
+        guard !isPreviewMode else { return }
         syncFromDeviceManager()
         refreshApps()
     }
 
     private func syncFromDeviceManager() {
+        guard let deviceManager else { return }
         deviceManager.refreshDevices(preserving: syncSettings)
         devices = deviceManager.devices
         masterVolume = deviceManager.masterVolume
@@ -118,6 +138,7 @@ final class MixerViewModel: ObservableObject {
     }
 
     func refreshApps() {
+        guard let tapEngine else { return }
         let discovered = tapEngine.discoverActiveApps(existing: apps)
         apps = discovered
         let activeIDs = Set(discovered.map(\.id))
@@ -172,7 +193,7 @@ final class MixerViewModel: ObservableObject {
         for idx in apps.indices {
             let appID = apps[idx].id
             let effGain = effectiveGain(for: apps[idx])
-            let tapPeak = tapEngine.consumePeak(for: appID)
+            let tapPeak = tapEngine?.consumePeak(for: appID) ?? 0.0
 
             let level: Float
             if tapPeak > 0.002 {
@@ -214,12 +235,12 @@ final class MixerViewModel: ObservableObject {
         if clamped > 0.005 && masterMuted {
             masterMuted = false
         }
-        deviceManager.setMasterVolume(clamped)
+        deviceManager?.setMasterVolume(clamped)
     }
 
     func toggleMasterMute() {
         masterMuted.toggle()
-        deviceManager.setMasterMute(masterMuted)
+        deviceManager?.setMasterMute(masterMuted)
     }
 
     // MARK: - Output & Multi-Bluetooth Sync Listening
@@ -228,9 +249,9 @@ final class MixerViewModel: ObservableObject {
         syncErrorMessage = nil
         if syncSettings.isEnabled {
             syncSettings.isEnabled = false
-            deviceManager.disableSyncOutput()
+            deviceManager?.disableSyncOutput()
         }
-        if deviceManager.setDefaultOutput(uid: uid) {
+        if deviceManager?.setDefaultOutput(uid: uid) ?? false {
             singleOutputUID = uid
             applyAllAppTaps()
         }
@@ -254,8 +275,10 @@ final class MixerViewModel: ObservableObject {
             rebuildSyncAggregateDevice()
         } else {
             syncSettings.isEnabled = false
-            deviceManager.disableSyncOutput()
-            singleOutputUID = deviceManager.currentDefaultUID
+            deviceManager?.disableSyncOutput()
+            if let defUID = deviceManager?.currentDefaultUID {
+                singleOutputUID = defUID
+            }
             applyAllAppTaps()
         }
         onMenuBarStateChanged?()
@@ -275,7 +298,7 @@ final class MixerViewModel: ObservableObject {
                 rebuildSyncAggregateDevice()
             } else {
                 syncSettings.isEnabled = false
-                deviceManager.disableSyncOutput()
+                deviceManager?.disableSyncOutput()
                 singleOutputUID = syncSettings.syncedUIDs.first ?? singleOutputUID
             }
         }
@@ -288,7 +311,7 @@ final class MixerViewModel: ObservableObject {
         if let idx = devices.firstIndex(where: { $0.id == uid }) {
             devices[idx].trim = clamped
         }
-        deviceManager.setSubDeviceTrim(uid: uid, trim: clamped)
+        deviceManager?.setSubDeviceTrim(uid: uid, trim: clamped)
     }
 
     func setDeviceOffset(uid: String, offsetMs: Int) {
@@ -303,6 +326,7 @@ final class MixerViewModel: ObservableObject {
     }
 
     private func rebuildSyncAggregateDevice() {
+        guard let deviceManager else { return }
         let (ok, error) = deviceManager.enableSyncOutput(
             deviceUIDs: syncSettings.syncedUIDs,
             trims: syncSettings.trims,
@@ -348,28 +372,28 @@ final class MixerViewModel: ObservableObject {
             apps[idx].isMuted = false
         }
         syncTap(for: apps[idx])
-        permissionDenied = tapEngine.permissionDenied
+        permissionDenied = tapEngine?.permissionDenied ?? false
     }
 
     func toggleAppMute(id: String) {
         guard let idx = apps.firstIndex(where: { $0.id == id }) else { return }
         apps[idx].isMuted.toggle()
         syncTap(for: apps[idx])
-        permissionDenied = tapEngine.permissionDenied
+        permissionDenied = tapEngine?.permissionDenied ?? false
         onMenuBarStateChanged?()
     }
 
     func toggleAppSolo(id: String) {
         soloedAppID = (soloedAppID == id) ? nil : id
         applyAllAppTaps()
-        permissionDenied = tapEngine.permissionDenied
+        permissionDenied = tapEngine?.permissionDenied ?? false
     }
 
     func routeApp(id: String, to deviceUID: String?) {
         guard let idx = apps.firstIndex(where: { $0.id == id }) else { return }
         apps[idx].outputDeviceUID = deviceUID
         syncTap(for: apps[idx])
-        permissionDenied = tapEngine.permissionDenied
+        permissionDenied = tapEngine?.permissionDenied ?? false
     }
 
     func toggleAutoDucking() {
@@ -390,12 +414,14 @@ final class MixerViewModel: ObservableObject {
     }
 
     private func applyAllAppTaps() {
+        guard !isPreviewMode else { return }
         for app in apps {
             syncTap(for: app)
         }
     }
 
     private func syncTap(for app: ActiveAudioApp) {
+        guard let tapEngine else { return }
         let targetUID = app.outputDeviceUID
             ?? (syncSettings.isEnabled && syncSettings.syncedUIDs.count >= 2 ? CoreAudioDeviceManager.syncAggregateUID : singleOutputUID)
         let gain = effectiveGain(for: app)
@@ -413,8 +439,8 @@ final class MixerViewModel: ObservableObject {
             apps[idx].outputDeviceUID = nil
             apps[idx].isDucked = false
         }
-        tapEngine.destroyAllTaps()
-        tapEngine.resetPermissionFlag()
+        tapEngine?.destroyAllTaps()
+        tapEngine?.resetPermissionFlag()
         permissionDenied = false
         onMenuBarStateChanged?()
     }
@@ -424,8 +450,8 @@ final class MixerViewModel: ObservableObject {
         pollTimer?.invalidate()
         pollTimer = nil
         soundCheckPlayer.stop()
-        tapEngine.destroyAllTaps()
-        deviceManager.teardown()
+        tapEngine?.destroyAllTaps()
+        deviceManager?.teardown()
     }
 
     func quitApp() {

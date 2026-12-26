@@ -22,6 +22,23 @@ enum VoloDockEntry {
             return
         }
 
+        // Screenshot generation mode for README assets
+        if let idx = CommandLine.arguments.firstIndex(of: "--render-screenshots"),
+           CommandLine.arguments.indices.contains(idx + 1) {
+            let outDir = CommandLine.arguments[idx + 1]
+            let app = NSApplication.shared
+            app.setActivationPolicy(.prohibited)
+            MainActor.assumeIsolated {
+                do {
+                    try ScreenshotRenderer.renderAll(to: outDir)
+                } catch {
+                    fputs("Screenshot render failed: \(error)\n", stderr)
+                    exit(1)
+                }
+            }
+            return
+        }
+
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

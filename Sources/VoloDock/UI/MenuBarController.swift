@@ -37,7 +37,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let controller = NSHostingController(rootView: contentView)
         controller.view.wantsLayer = true
         popover.contentViewController = controller
-        popover.contentSize = NSSize(width: 360, height: 520)
+        popover.contentSize = NSSize(width: 372, height: 560)
     }
 
     private func setupStatusButton() {

@@ -64,14 +64,16 @@ struct OutputSectionView: View {
                                 .foregroundColor(theme.textSecondary)
                         }
                         Spacer()
-                        Toggle("", isOn: Binding(
-                            get: { viewModel.syncSettings.isEnabled },
-                            set: { viewModel.setSyncMode($0) }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .controlSize(.mini)
-                        .tint(theme.accent)
+                        MacToggleSwitch(
+                            isOn: viewModel.syncSettings.isEnabled,
+                            accent: theme.accent,
+                            trackBg: theme.trackBg,
+                            trackBorder: theme.trackBorder
+                        ) {
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) {
+                                viewModel.setSyncMode(!viewModel.syncSettings.isEnabled)
+                            }
+                        }
                     }
                     .padding(.vertical, 2)
 
@@ -331,6 +333,37 @@ struct OutputSectionView: View {
                 .stroke(isSelected ? theme.accent.opacity(0.65) : .clear, lineWidth: 0.6)
         )
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+private struct MacToggleSwitch: View {
+    let isOn: Bool
+    let accent: Color
+    let trackBg: Color
+    let trackBorder: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(isOn ? accent : trackBg)
+                    .overlay(
+                        Capsule()
+                            .stroke(isOn ? Color.clear : trackBorder, lineWidth: 0.6)
+                    )
+                    .frame(width: 34, height: 19)
+
+                Circle()
+                    .fill(Color.white)
+                    .shadow(color: .black.opacity(0.32), radius: 2, y: 1)
+                    .frame(width: 15, height: 15)
+                    .padding(2)
+            }
+            .animation(.spring(response: 0.24, dampingFraction: 0.8), value: isOn)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Toggle Sync Listening")
     }
 }
 

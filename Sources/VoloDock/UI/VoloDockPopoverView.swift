@@ -79,7 +79,7 @@ struct VoloDockPopoverView: View {
                 }
                 .padding(12)
             }
-            .frame(maxHeight: 455)
+            .frame(maxHeight: 520)
 
             Rectangle()
                 .fill(theme.divider)
@@ -88,7 +88,7 @@ struct VoloDockPopoverView: View {
             // Footer
             footerBar
         }
-        .frame(width: 360)
+        .frame(width: 372)
         .background(VisualEffectBackground(material: .popover, blendingMode: .behindWindow))
         .background(theme.popoverBg)
         .environment(\.colorScheme, viewModel.isDarkMode ? .dark : .light)
@@ -97,7 +97,7 @@ struct VoloDockPopoverView: View {
     // MARK: - Header
 
     private var headerBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             VoloDockMiniIcon()
                 .frame(width: 20, height: 20)
 
@@ -105,20 +105,26 @@ struct VoloDockPopoverView: View {
                 .font(.system(size: 14, weight: .bold))
                 .tracking(-0.2)
                 .foregroundColor(theme.textPrimary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
             Text("Zero-Driver")
-                .font(.system(size: 9.8, weight: .medium))
+                .font(.system(size: 9.5, weight: .medium))
                 .foregroundColor(theme.textSecondary)
-                .padding(.horizontal, 6)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 5.5)
                 .padding(.vertical, 2)
                 .background(theme.cardBg)
                 .clipShape(RoundedRectangle(cornerRadius: 5))
 
             if viewModel.isDuckingActive {
                 Text("Auto-Ducking")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 9.2, weight: .semibold))
                     .foregroundColor(theme.orange)
-                    .padding(.horizontal, 6)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 5.5)
                     .padding(.vertical, 2)
                     .background(theme.orangeSoft)
                     .clipShape(Capsule())
